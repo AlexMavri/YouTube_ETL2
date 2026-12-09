@@ -1,7 +1,8 @@
-from airflow import DAG
 import pendulum
+from airflow import DAG
 from datetime import datetime, timedelta
 from api.video_stats import get_playlist_id, get_video_ids, extract_video_data, save_to_json
+from datawarehouse.dwh import staging_table, core_table
 
 # Define the local timezone
 local_tz = pendulum.timezone("Asia/Nicosia")
@@ -39,3 +40,20 @@ with DAG(
 
     # Define task dependencies
     playlist_id >> video_ids >> extracted_data >> save_to_json_task
+
+
+#DAG 2
+with DAG(
+    dag_id = "update_db",
+    default_args=default_args,
+    description="A DAG to process the extracted YouTube video statistics and update the staging and core tables in the data warehouse",
+    schedule = None,
+    catchup = False,
+) as dag_update:
+
+    # Define the tasks
+    update_staging = staging_table()
+    update_core = core_table()
+
+    # Define task dependencies
+    update_staging >> update_core
